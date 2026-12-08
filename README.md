@@ -5,4 +5,4 @@
    Your site will be at https://mausiyam.vercel.app if that name is free.
 3. In the Vercel project open the Storage tab, create a Blob store (public) and connect it to the project.
    This adds the BLOB_READ_WRITE_TOKEN variable. Then redeploy once.
-4. Share the link with your guests. To remove a file, open the Blob store in the Vercel dashboard.
+4. Share the link with your guests. Anyone with the link can view, upload, download and delete files.

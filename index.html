@@ -129,6 +129,7 @@ footer .copy{margin-top:18px;padding-top:16px;border-top:1px solid var(--line);m
     <button class="btn" id="dl">Download</button>
     
     <button class="btn ghost" id="close" style="color:#fff">Close</button>
+    <button class="btn ghost" id="del" style="color:#fff">Delete</button>
   </div>
 </div>
 <div id="toast"></div>
@@ -136,7 +137,7 @@ footer .copy{margin-top:18px;padding-top:16px;border-top:1px solid var(--line);m
 <script type="module">
 import { upload } from "https://esm.sh/@vercel/blob@1/client";
 const $=id=>document.getElementById(id);
-let photos=[],videos=[],cur=-1;
+let photos=[],videos=[],cur=-1,armed=false;
 
 function toast(m){const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove("on"),3000)}
 try{$("who").value=localStorage.getItem("mz-name")||""}catch(e){}
@@ -205,7 +206,14 @@ function renderV(){
     const v=document.createElement("video");v.controls=true;v.preload="metadata";v.playsInline=true;v.src=it.url;c.appendChild(v);
     const m=document.createElement("div");m.className="vmeta";
     const s=document.createElement("span");s.textContent=it.name?"Shared by "+it.name:"Shared by a guest";m.appendChild(s);
-    const d=document.createElement("button");d.className="btn";d.textContent="Download";d.onclick=()=>save(it.dl);m.appendChild(d);
+    const row=document.createElement("div");
+    const d=document.createElement("button");d.className="btn";d.textContent="Download";d.onclick=()=>save(it.dl);row.appendChild(d);
+    const x=document.createElement("button");x.className="btn ghost";x.textContent="Delete";let arm=false;
+    x.onclick=async()=>{
+      if(!arm){arm=true;x.textContent="Tap again";return}
+      try{await remove(it.url);toast("Video deleted.");await load()}catch(e){arm=false;x.textContent="Delete";toast("Couldn’t delete this video.")}
+    };
+    row.appendChild(x);m.appendChild(row);
     c.appendChild(m);g.appendChild(c);
   });
   $("vempty").hidden=videos.length>0;
@@ -224,13 +232,23 @@ async function load(){
 function openLb(i){cur=i;$("lb").hidden=false;showLb()}
 function showLb(){
   const it=photos[cur];if(!it){closeLb();return}
-  $("lbimg").src=it.url;
+  $("lbimg").src=it.url;armed=false;$("del").textContent="Delete";
   $("lbname").textContent=it.name?"Shared by "+it.name:"Shared by a guest";
 }
 function closeLb(){$("lb").hidden=true;cur=-1}
 function step(d){if(!photos.length)return;cur=(cur+d+photos.length)%photos.length;showLb()}
 $("prev").onclick=()=>step(-1);$("next").onclick=()=>step(1);$("close").onclick=closeLb;
 $("dl").onclick=()=>{const it=photos[cur];if(it)save(it.dl)};
+async function remove(url){
+  const r=await fetch("/api/delete",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url})});
+  if(!r.ok)throw new Error("delete failed");
+}
+$("del").onclick=async()=>{
+  const it=photos[cur];if(!it)return;
+  if(!armed){armed=true;$("del").textContent="Tap again to delete";return}
+  try{await remove(it.url);toast("Photo deleted.");closeLb();await load()}
+  catch(e){armed=false;$("del").textContent="Delete";toast("Couldn’t delete this photo.")}
+};
 document.addEventListener("keydown",e=>{if($("lb").hidden)return;if(e.key==="Escape")closeLb();if(e.key==="ArrowLeft")step(-1);if(e.key==="ArrowRight")step(1)});
 
 load();
